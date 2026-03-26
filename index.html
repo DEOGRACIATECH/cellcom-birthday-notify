@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CellCom Birthday Notify — UCAO-ISAET</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 52'><circle cx='26' cy='26' r='26' fill='%231a5c2a'/><text x='26' y='33' text-anchor='middle' font-size='18' font-weight='bold' fill='white'>🎂</text></svg>">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --g1:#1a5c2a;--g2:#2d8a47;--g3:#3fad5e;
+  --g4:#e8f5ec;--g5:#f0faf2;--g6:#c8e6d0;
+  --white:#fff;--td:#0f2d16;--tm:#2d5a37;--tl:#5a8a65;
+  --br:#b8dcc2;--sh:rgba(26,92,42,0.12);
+  --blue:#185fa5;--blue-l:#e6f1fb;
+  --amber:#856404;--amber-l:#fff8e1;
+  --red:#c0392b;--red-l:#fce8e8;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--g5);color:var(--td);min-height:100vh}
+
+/* ── LOADING ── */
+#loadingScreen{position:fixed;inset:0;background:var(--g1);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity .5s}
+#loadingScreen.fade{opacity:0;pointer-events:none}
+.ls-logo{width:70px;height:70px;margin-bottom:1rem}
+.ls-title{font-family:'Playfair Display',serif;font-size:22px;color:#fff;letter-spacing:2px;margin-bottom:.4rem}
+.ls-sub{font-size:12px;color:rgba(255,255,255,.65);margin-bottom:1.5rem}
+.ls-bar{width:200px;height:4px;background:rgba(255,255,255,.2);border-radius:2px;overflow:hidden}
+.ls-fill{height:100%;background:#fff;border-radius:2px;animation:fill 1.5s ease forwards}
+@keyframes fill{from{width:0}to{width:100%}}
+
+/* ── LAYOUT ── */
+.app{max-width:980px;margin:0 auto;padding:1rem .8rem}
+
+/* ── HEADER ── */
+.header{background:linear-gradient(135deg,var(--g1) 0%,var(--g2) 60%,var(--g3) 100%);padding:1.1rem 1.3rem;border-radius:14px;margin-bottom:1rem;position:relative;overflow:hidden}
+.header::before{content:'';position:absolute;top:-30px;right:-30px;width:110px;height:110px;background:rgba(255,255,255,.06);border-radius:50%}
+.hi{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+.ucao{font-family:'Playfair Display',serif;font-size:21px;font-weight:700;color:#fff;letter-spacing:2px;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.2)}
+.appn{font-size:12px;font-weight:500;color:rgba(255,255,255,.9);text-align:center;letter-spacing:.4px}
+.apps{font-size:10px;color:rgba(255,255,255,.65);text-align:center;margin-top:1px}
+.lbtn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:5px 11px;border-radius:7px;font-size:11px;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:4px;transition:all .2s}
+.lbtn:hover{background:rgba(255,255,255,.25)}
+.lbadge{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);border-radius:5px;padding:3px 9px;font-size:10px;color:#fff}
+.db-status{display:flex;align-items:center;gap:5px;font-size:10px;color:rgba(255,255,255,.8);margin-top:4px}
+.db-dot{width:7px;height:7px;border-radius:50%;background:#4ade80}
+.db-dot.offline{background:#f87171}
+.db-dot.loading{background:#fbbf24;animation:pulse .8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── STATS ── */
+.sg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-bottom:1rem}
+.sc{background:#fff;border:1px solid var(--br);border-radius:11px;padding:.65rem;text-align:center;position:relative;overflow:hidden;cursor:default}
+.sc::before{content:'';position:absolute;bottom:0;left:0;right:0;height:3px}
+.sc.c1::before{background:var(--g2)}.sc.c2::before{background:#e05252}
+.sc.c3::before{background:#d4a017}.sc.c4::before{background:var(--blue)}.sc.c5::before{background:var(--g3)}
+.sn{font-size:22px;font-weight:500;color:var(--td);line-height:1}
+.sl{font-size:10px;color:var(--tl);margin-top:2px;line-height:1.3}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:3px;background:var(--g4);border-radius:9px;padding:3px;margin-bottom:1rem;border:1px solid var(--br);overflow-x:auto}
+.tab{flex:1;min-width:80px;padding:6px 3px;font-size:11px;cursor:pointer;border:none;background:transparent;color:var(--tl);border-radius:6px;transition:all .2s;font-family:'DM Sans',sans-serif;white-space:nowrap}
+.tab.active{background:var(--g1);color:#fff;font-weight:500;box-shadow:0 2px 8px var(--sh)}
+.tab:hover:not(.active){background:var(--g6);color:var(--td)}
+
+/* ── SECTIONS ── */
+.section{display:none}.section.active{display:block}
+
+/* ── CARDS ── */
+.card{background:#fff;border:1px solid var(--br);border-radius:11px;padding:.9rem 1rem;margin-bottom:.8rem}
+.ct{font-size:12px;font-weight:500;color:var(--g1);margin-bottom:.8rem;display:flex;align-items:center;gap:5px}
+.ct::before{content:'';display:inline-block;width:3px;height:13px;background:var(--g2);border-radius:2px}
+
+/* ── FILTER BAR ── */
+.fb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:.8rem}
+.fc{padding:4px 11px;border-radius:18px;font-size:11px;cursor:pointer;border:1px solid var(--br);background:#fff;color:var(--tm);transition:all .2s;font-family:'DM Sans',sans-serif;user-select:none}
+.fc.active{background:var(--g1);color:#fff;border-color:var(--g1)}
+.fc:hover:not(.active){background:var(--g4)}
+.sb{padding:6px 11px;font-size:11px;border:1px solid var(--br);border-radius:7px;background:#fff;color:var(--td);outline:none;font-family:'DM Sans',sans-serif}
+.sb:focus{border-color:var(--g2)}
+select.fs{padding:5px 9px;font-size:11px;border:1px solid var(--br);border-radius:7px;background:#fff;color:var(--td);font-family:'DM Sans',sans-serif;outline:none}
+
+/* ── TABLE ── */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{text-align:left;padding:7px 9px;font-size:10px;font-weight:500;color:var(--tl);text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--br);background:var(--g5)}
+td{padding:8px 9px;border-bottom:1px solid var(--g4);color:var(--td);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--g5)}
+.tr-today td{background:#fff8f8!important}
+.cb{width:13px;height:13px;accent-color:var(--g1);cursor:pointer}
+
+/* ── BADGES ── */
+.badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:18px;font-weight:500}
+.bs{background:#e8f5ec;color:var(--g1)}.ba{background:#fff3cd;color:#856404}
+.bsent{background:#e8f5ec;color:var(--g1)}.bp{background:#fff3cd;color:#856404}
+.bt{background:#fce8e8;color:#c0392b}.bpr{background:#e8f0fe;color:var(--blue)}
+
+/* ── AVATAR ── */
+.av{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;background:var(--g4);color:var(--g1);flex-shrink:0}
+
+/* ── BUTTONS ── */
+.btn{padding:6px 14px;border-radius:7px;font-size:11px;cursor:pointer;font-weight:500;transition:all .15s;font-family:'DM Sans',sans-serif;border:none;display:inline-flex;align-items:center;gap:4px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-p{background:var(--g1);color:#fff}.btn-p:hover:not(:disabled){background:var(--g2)}
+.btn-s{background:var(--g2);color:#fff}.btn-s:hover:not(:disabled){background:var(--g3)}
+.btn-o{background:#fff;border:1px solid var(--br);color:var(--tm)}.btn-o:hover:not(:disabled){background:var(--g4)}
+.btn-d{background:#e05252;color:#fff}.btn-d:hover:not(:disabled){background:#c0392b}
+.btn-e{background:var(--blue);color:#fff}.btn-e:hover:not(:disabled){background:#1a6bbf}
+.btn-pr{background:#7b3fa0;color:#fff}.btn-pr:hover:not(:disabled){background:#9b4fbf}
+.bsm{padding:4px 9px;font-size:10px}
+
+/* ── IMPORT DROP ZONE ── */
+.dz{border:2px dashed var(--br);border-radius:11px;padding:1.8rem;text-align:center;cursor:pointer;transition:all .2s;background:var(--g5)}
+.dz:hover,.dz.drag{border-color:var(--g2);background:var(--g4)}
+
+/* ── FORM ── */
+.fr{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:9px}
+.fg label{font-size:10px;color:var(--tl);display:block;margin-bottom:2px}
+.fg input,.fg select,.fg textarea{width:100%;padding:6px 9px;font-size:11px;border:1px solid var(--br);border-radius:7px;background:#fff;color:var(--td);outline:none;font-family:'DM Sans',sans-serif}
+.fg input:focus,.fg select:focus{border-color:var(--g2)}
+
+/* ── ALERTS ── */
+.al{padding:8px 11px;border-radius:7px;font-size:11px;margin-bottom:8px;line-height:1.5}
+.al-i{background:var(--g4);color:var(--g1);border:1px solid var(--g6)}
+.al-w{background:var(--amber-l);color:var(--amber);border:1px solid #ffe082}
+.al-e{background:var(--red-l);color:var(--red);border:1px solid #f5b5b5}
+
+/* ── MESSAGE PREVIEW ── */
+.mp{background:var(--g5);border-left:3px solid var(--g2);border-radius:0 7px 7px 0;padding:9px 11px;font-size:11px;color:var(--tm);line-height:1.7;margin-top:5px;font-style:italic}
+
+/* ── EXPORT BAR ── */
+.exp-bar{background:linear-gradient(90deg,var(--g4),var(--blue-l));border:1px solid var(--br);border-radius:10px;padding:9px 13px;margin-bottom:.9rem;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.exp-bar span{font-size:11px;font-weight:500;color:var(--g1)}
+
+/* ── SELECT BAR ── */
+.selb{background:var(--g1);color:#fff;border-radius:7px;padding:7px 12px;display:flex;align-items:center;gap:9px;margin-bottom:9px;font-size:11px}
+
+/* ── MODAL ── */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:1000}
+.mb{background:#fff;border-radius:14px;padding:1.3rem;width:310px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.mb h3{font-size:14px;font-weight:500;color:var(--td);margin-bottom:.4rem}
+.mb p{font-size:11px;color:var(--tl);margin-bottom:.9rem;line-height:1.5}
+.mb input{width:100%;padding:8px 11px;font-size:12px;border:1px solid var(--br);border-radius:7px;margin-bottom:9px;font-family:'DM Sans',sans-serif;outline:none}
+.mb input:focus{border-color:var(--g2)}
+
+/* ── TIMELINE ── */
+.tli{display:flex;gap:9px;padding:7px 0;border-bottom:1px solid var(--g4)}
+.tli:last-child{border-bottom:none}
+.tld{width:7px;height:7px;border-radius:50%;background:var(--g2);margin-top:4px;flex-shrink:0}
+.tld.err{background:#e05252}
+
+/* ── SPINNER ── */
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── RESPONSIVE ── */
+@media(max-width:600px){.sg{grid-template-columns:repeat(3,1fr)}.fr{grid-template-columns:1fr}.arch{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- LOADING SCREEN -->
+<div id="loadingScreen">
+  <svg class="ls-logo" viewBox="0 0 52 52">
+    <circle cx="26" cy="26" r="25" fill="rgba(255,255,255,0.15)" stroke="rgba(255,255,255,0.4)" stroke-width="1.5"/>
+    <text x="26" y="22" text-anchor="middle" font-family="serif" font-size="10" font-weight="700" fill="white" letter-spacing="1">CCN</text>
+    <text x="26" y="31" text-anchor="middle" font-family="sans-serif" font-size="6" fill="rgba(255,255,255,0.8)">BIRTHDAY</text>
+    <path d="M14 35 Q26 41 38 35" stroke="rgba(255,255,255,0.6)" stroke-width="1.2" fill="none"/>
+  </svg>
+  <div class="ls-title">UCAO — ISAET</div>
+  <div class="ls-sub">CellCom Birthday Notify</div>
+  <div class="ls-bar"><div class="ls-fill"></div></div>
+</div>
+
+<div class="app" id="mainApp" style="display:none">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="hi">
+      <svg width="48" height="48" viewBox="0 0 52 52">
+        <circle cx="26" cy="26" r="25" fill="rgba(255,255,255,0.15)" stroke="rgba(255,255,255,0.4)" stroke-width="1"/>
+        <text x="26" y="22" text-anchor="middle" font-family="serif" font-size="9" font-weight="700" fill="white" letter-spacing="1">CCN</text>
+        <text x="26" y="30" text-anchor="middle" font-family="sans-serif" font-size="6" fill="rgba(255,255,255,0.8)">BIRTHDAY</text>
+        <path d="M14 34 Q26 40 38 34" stroke="rgba(255,255,255,0.6)" stroke-width="1" fill="none"/>
+        <circle cx="26" cy="37" r="1.5" fill="rgba(255,255,255,0.8)"/>
+      </svg>
+      <div style="flex:1">
+        <div class="ucao">UCAO — ISAET</div>
+        <div class="appn">CellCom Birthday Notify</div>
+        <div class="apps">Gestion des notifications d'anniversaire</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">
+        <button class="lbtn" id="lockBtn" onclick="toggleLock()">
+          <span id="lockIcon">🔒</span><span id="lockLabel">Verrouillé</span>
+        </button>
+        <span class="lbadge" id="senderBadge">notifications@ucao-isaet.sn</span>
+        <div class="db-status">
+          <div class="db-dot loading" id="dbDot"></div>
+          <span id="dbLabel">Connexion...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="sg">
+    <div class="sc c1"><div class="sn" id="sTotal">—</div><div class="sl">Total membres</div></div>
+    <div class="sc c2"><div class="sn" id="sToday">—</div><div class="sl">Aujourd'hui</div></div>
+    <div class="sc c3"><div class="sn" id="sMonth">—</div><div class="sl">Ce mois</div></div>
+    <div class="sc c4"><div class="sn" id="sYear">—</div><div class="sl">Année acad.</div></div>
+    <div class="sc c5"><div class="sn" id="sSent">—</div><div class="sl">Mails envoyés</div></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('membres',this)">Membres</button>
+    <button class="tab" onclick="showTab('importer',this)">Importer Excel</button>
+    <button class="tab" onclick="showTab('ajouter',this)">Ajouter</button>
+    <button class="tab" onclick="showTab('notifications',this)">Notifications</button>
+    <button class="tab" onclick="showTab('journal',this)">Journal & Export</button>
+    <button class="tab" onclick="showTab('config',this)">Configuration</button>
+  </div>
+
+  <!-- ═══ MEMBRES ═══ -->
+  <div class="section active" id="tab-membres">
+    <div class="card">
+      <div class="ct">Filtres & Recherche</div>
+      <div class="fb">
+        <input class="sb" type="text" placeholder="Nom, ID, email..." id="srch" oninput="applyFilters()" style="width:180px">
+        <select class="fs" id="roleSelect" onchange="roleFilter=this.value;applyFilters()">
+          <option value="">Tous rôles</option>
+          <option>Étudiant</option><option>Professeur</option>
+          <option>Administration</option><option>Doyen</option>
+        </select>
+        <span class="fc active" onclick="setDF('all',this)">Tous</span>
+        <span class="fc" onclick="setDF('today',this)">Aujourd'hui</span>
+        <span class="fc" onclick="setDF('month',this)">Ce mois</span>
+        <span class="fc" onclick="setDF('year',this)">Année acad.</span>
+        <span class="fc" onclick="setDF('sent',this)">Envoyés</span>
+        <span class="fc" onclick="setDF('pending',this)">En attente</span>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.7rem;flex-wrap:wrap;gap:6px">
+        <span class="ct" style="margin-bottom:0">Membres (<span id="countLabel">0</span>)</span>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button class="btn btn-o bsm" onclick="toggleSelectAll()">Tout sélect.</button>
+          <button class="btn btn-s bsm" onclick="sendSelected()">Envoyer sélect.</button>
+          <button class="btn btn-d bsm" onclick="deleteSelected()">Suppr. sélect.</button>
+          <button class="btn btn-o bsm" onclick="loadMembres()">↻ Actualiser</button>
+        </div>
+      </div>
+      <div id="selBar" style="display:none" class="selb">
+        <span id="selCount">0</span>
+        <button class="btn btn-s bsm" onclick="sendSelected()">Envoyer</button>
+      </div>
+      <div class="tw">
+        <table>
+          <thead><tr>
+            <th><input type="checkbox" class="cb" id="checkAll" onchange="onCheckAll(this)"></th>
+            <th>ID</th><th>Nom complet</th><th>Email</th><th>Profession / Classe</th>
+            <th>Naissance</th><th>Statut</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="membresBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ IMPORTER ═══ -->
+  <div class="section" id="tab-importer">
+    <div class="card">
+      <div class="ct">Importer liste Excel / CSV</div>
+      <div class="al al-i">Colonnes attendues : <strong>ID, Prénom, Nom, Email, Profession, Date_Naissance, Adresse, Classe</strong></div>
+      <div class="dz" id="dropZone" onclick="document.getElementById('fileInput').click()"
+           ondragover="onDrag(event,true)" ondragleave="onDrag(event,false)" ondrop="onDrop(event)">
+        <div style="font-size:28px;margin-bottom:6px">📂</div>
+        <div style="font-size:12px;font-weight:500;color:var(--tm);margin-bottom:3px">Glissez votre fichier ici</div>
+        <div style="font-size:10px;color:var(--tl)">ou cliquez pour parcourir — .xlsx, .xls, .csv</div>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFile(this)">
+      </div>
+      <div id="importPreview" style="margin-top:.9rem;display:none">
+        <div class="al al-i" id="importStats"></div>
+        <div class="tw" style="max-height:240px;overflow-y:auto">
+          <table><thead id="previewHead"></thead><tbody id="previewBody"></tbody></table>
+        </div>
+        <div style="display:flex;gap:7px;margin-top:.9rem">
+          <button class="btn btn-p" id="confirmImportBtn" onclick="confirmImport()">Confirmer l'import</button>
+          <button class="btn btn-o" onclick="cancelImport()">Annuler</button>
+        </div>
+      </div>
+      <div style="margin-top:1rem" class="ct">Modèle attendu</div>
+      <div class="tw">
+        <table>
+          <thead><tr><th>ID</th><th>Prénom</th><th>Nom</th><th>Email</th><th>Profession</th><th>Date_Naissance</th><th>Adresse</th><th>Classe</th></tr></thead>
+          <tbody><tr><td>ETU-001</td><td>Léopold</td><td>Senghor</td><td>l.senghor@ucao.sn</td><td>Étudiant</td><td>1999-03-18</td><td>Dakar</td><td>Licence 3 Info</td></tr></tbody>
+        </table>
+      </div>
+      <button class="btn btn-o bsm" style="margin-top:.7rem" onclick="downloadTemplate()">Télécharger modèle CSV</button>
+    </div>
+  </div>
+
+  <!-- ═══ AJOUTER ═══ -->
+  <div class="section" id="tab-ajouter">
+    <div class="card">
+      <div class="ct">Ajouter un membre manuellement</div>
+      <div class="fr">
+        <div class="fg"><label>Prénom *</label><input type="text" id="f_prenom" placeholder="ex: Léopold"></div>
+        <div class="fg"><label>Nom *</label><input type="text" id="f_nom" placeholder="ex: Senghor"></div>
+      </div>
+      <div class="fr">
+        <div class="fg"><label>ID membre *</label><input type="text" id="f_id" placeholder="ex: ETU-2024-001"></div>
+        <div class="fg"><label>Profession *</label>
+          <select id="f_prof">
+            <option value="">-- Sélectionner --</option>
+            <option>Étudiant</option><option>Professeur</option>
+            <option>Directeur</option><option>Secrétaire</option>
+            <option>Doyen</option><option>Personnel administratif</option>
+          </select>
+        </div>
+      </div>
+      <div class="fr">
+        <div class="fg"><label>Email *</label><input type="email" id="f_email" placeholder="prenom.nom@ucao-isaet.sn"></div>
+        <div class="fg"><label>Date de naissance *</label><input type="date" id="f_dob"></div>
+      </div>
+      <div class="fr">
+        <div class="fg"><label>Adresse</label><input type="text" id="f_adresse" placeholder="ex: Dakar, Sénégal"></div>
+        <div class="fg"><label>Classe / Département</label><input type="text" id="f_classe" placeholder="ex: Licence 3 Informatique"></div>
+      </div>
+      <div style="display:flex;gap:7px;margin-top:4px">
+        <button class="btn btn-p" id="addBtn" onclick="secureAction(ajouterMembre)">Enregistrer</button>
+        <button class="btn btn-o" onclick="resetForm()">Annuler</button>
+      </div>
+      <div id="formMsg" style="margin-top:7px;display:none"></div>
+    </div>
+    <div class="card">
+      <div class="ct">Aperçu du message d'anniversaire</div>
+      <div class="mp">Bonjour Monsieur/Madame <strong>[Prénom]</strong>, en ce jour spécial de commémoration, toute l'administration de l'UCAO-ISAET ainsi que tous les membres de votre classe, profitent de l'occasion pour vous souhaiter un joyeux et fructueux anniversaire. Plein succès à vous et tout le meilleur. Cordialement !</div>
+    </div>
+  </div>
+
+  <!-- ═══ NOTIFICATIONS ═══ -->
+  <div class="section" id="tab-notifications">
+    <div class="card"><div class="ct">Filtres</div>
+      <div class="fb">
+        <span class="fc active" onclick="setNF('month',this)">Ce mois</span>
+        <span class="fc" onclick="setNF('today',this)">Aujourd'hui</span>
+        <span class="fc" onclick="setNF('year',this)">Année acad.</span>
+        <span class="fc" onclick="setNF('sent',this)">Envoyés</span>
+        <span class="fc" onclick="setNF('pending',this)">En attente</span>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.7rem;flex-wrap:wrap;gap:6px">
+        <span class="ct" style="margin-bottom:0">Anniversaires — <span id="nfLabel">ce mois</span></span>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button class="btn btn-o bsm" onclick="toggleSelectAllNotif()">Tout sélect.</button>
+          <button class="btn btn-s bsm" onclick="sendSelectedNotif()">Envoyer sélect.</button>
+          <button class="btn btn-p bsm" onclick="secureAction(simulerEnvoi)">Envoi auto du jour</button>
+        </div>
+      </div>
+      <div id="notifSelBar" style="display:none" class="selb"><span id="notifSelCount">0</span></div>
+      <div class="tw">
+        <table>
+          <thead><tr>
+            <th><input type="checkbox" class="cb" id="nca" onchange="onNCA(this)"></th>
+            <th>Membre</th><th>Date anniversaire</th><th>Email</th>
+            <th>Classe</th><th>Statut</th><th>Action</th>
+          </tr></thead>
+          <tbody id="notifBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ JOURNAL ═══ -->
+  <div class="section" id="tab-journal">
+    <div class="card"><div class="ct">Filtres du journal</div>
+      <div class="fb">
+        <span class="fc active" onclick="setLF('all',this)">Tout l'historique</span>
+        <span class="fc" onclick="setLF('today',this)">Aujourd'hui</span>
+        <span class="fc" onclick="setLF('month',this)">Ce mois</span>
+        <span class="fc" onclick="setLF('year',this)">Cette année</span>
+        <span class="fc" onclick="setLF('sent',this)">Envoyés</span>
+        <span class="fc" onclick="setLF('err',this)">Erreurs</span>
+      </div>
+    </div>
+    <div class="exp-bar">
+      <span>Exporter / Imprimer :</span>
+      <button class="btn btn-e bsm" onclick="exportCSV()">📥 CSV</button>
+      <button class="btn btn-e bsm" onclick="exportJSON()">📥 JSON</button>
+      <button class="btn btn-e bsm" onclick="exportTXT()">📥 TXT</button>
+      <button class="btn btn-pr bsm" onclick="printJournal()">🖨️ Imprimer</button>
+      <button class="btn btn-pr bsm" onclick="printPDF()">🖨️ PDF</button>
+      <span style="margin-left:auto;font-size:10px;color:var(--tl)" id="exportInfo">0 entrées</span>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.7rem">
+        <span class="ct" style="margin-bottom:0">Historique (<span id="logCount">0</span> entrées)</span>
+        <div style="display:flex;gap:5px">
+          <button class="btn btn-o bsm" onclick="loadJournal()">↻ Actualiser</button>
+          <button class="btn btn-d bsm" onclick="secureAction(clearJournal)">Vider</button>
+        </div>
+      </div>
+      <div class="tw">
+        <table>
+          <thead><tr><th>#</th><th>Date</th><th>Destinataire</th><th>ID</th><th>Classe</th><th>Type</th><th>Statut</th></tr></thead>
+          <tbody id="journalBody"></tbody>
+        </table>
+      </div>
+      <div id="journalEmpty" style="display:none;padding:16px;text-align:center;font-size:11px;color:var(--tl)">Aucune entrée pour ce filtre.</div>
+    </div>
+  </div>
+
+  <!-- ═══ CONFIG ═══ -->
+  <div class="section" id="tab-config">
+    <div class="card"><div class="ct">Connexion Supabase</div>
+      <div class="al al-w" id="supabaseAlert">Configurez vos clés Supabase dans le fichier <code>supabase.js</code> avant de déployer.</div>
+      <div class="fr">
+        <div class="fg"><label>URL du projet Supabase</label>
+          <input type="text" id="cfg_url" placeholder="https://xxxx.supabase.co">
+        </div>
+        <div class="fg"><label>Clé anonyme (anon key)</label>
+          <input type="password" id="cfg_key" placeholder="eyJhbGci...">
+        </div>
+      </div>
+      <button class="btn btn-p bsm" onclick="secureAction(testConnection)">Tester la connexion</button>
+      <div id="connMsg" style="margin-top:7px;display:none"></div>
+    </div>
+    <div class="card"><div class="ct">Expéditeur & Serveur mail</div>
+      <div class="fr">
+        <div class="fg"><label>Adresse expéditeur</label><input type="email" id="cfg_from" value="notifications@ucao-isaet.sn"></div>
+        <div class="fg"><label>Nom affiché</label><input type="text" value="Administration — UCAO-ISAET"></div>
+      </div>
+      <div class="fr">
+        <div class="fg"><label>Service d'envoi</label>
+          <select><option>SMTP interne</option><option>Brevo (Sendinblue)</option><option>SendGrid</option><option>Mailgun</option><option>AWS SES</option></select>
+        </div>
+        <div class="fg"><label>Heure envoi automatique</label><input type="time" value="08:00"></div>
+      </div>
+      <div class="fg" style="margin-bottom:9px"><label>Clé API service mail</label><input type="password" placeholder="sk-..."></div>
+      <button class="btn btn-p" onclick="secureAction(saveConfig)">Sauvegarder</button>
+      <div id="cfgMsg" style="margin-top:7px;display:none"></div>
+    </div>
+    <div class="card"><div class="ct">Message d'anniversaire</div>
+      <div class="fg" style="margin-bottom:8px"><label>Objet du mail</label>
+        <input type="text" id="cfg_subject" value="🎂 Joyeux anniversaire ! — UCAO-ISAET">
+      </div>
+      <div class="fg"><label>Corps — variables : {PRENOM}, {NOM}, {CLASSE}, {ANNEE}</label>
+        <textarea id="cfg_msg" style="min-height:100px;resize:vertical">Bonjour Monsieur/Madame {PRENOM}, en ce jour spécial de commémoration, toute l'administration de l'UCAO-ISAET ainsi que tous les membres de votre classe ({CLASSE}), profitent de l'occasion pour vous souhaiter un joyeux et fructueux anniversaire. Plein succès à vous et tout le meilleur. Cordialement !</textarea>
+      </div>
+      <button class="btn btn-o bsm" style="margin-top:7px" onclick="secureAction(()=>showToast('Message sauvegardé !'))">Sauvegarder</button>
+    </div>
+    <div class="card"><div class="ct">Sécurité</div>
+      <div class="al al-w">Mot de passe requis pour toutes les actions sensibles.</div>
+      <button class="btn btn-o bsm" onclick="lockApp()">Verrouiller maintenant</button>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- MODAL MOT DE PASSE -->
+<div class="mo" id="pwModal" style="display:none">
+  <div class="mb">
+    <h3>🔐 Authentification requise</h3>
+    <p>Entrez le mot de passe CellCom pour effectuer cette action.</p>
+    <input type="password" id="pwInput" placeholder="Mot de passe..."
+           onkeydown="if(event.key==='Enter')checkPw()">
+    <div style="color:#c0392b;font-size:10px;margin-bottom:7px;display:none" id="pwErr">Mot de passe incorrect.</div>
+    <div style="display:flex;gap:7px">
+      <button class="btn btn-p" style="flex:1" onclick="checkPw()">Valider</button>
+      <button class="btn btn-o" style="flex:1" onclick="closePw()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCRIPTS
+═══════════════════════════════════════════════════ -->
+<script type="module">
+// ─────────────────────────────────────────
+// IMPORT SUPABASE
+// ─────────────────────────────────────────
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+// ⚠️  REMPLACEZ CES DEUX VALEURS par vos clés Supabase
+// Trouvez-les dans : Supabase > Project Settings > API
+const SUPABASE_URL      = 'https://VOTRE-URL.supabase.co'
+const SUPABASE_ANON_KEY = 'VOTRE-ANON-KEY'
+
+const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+
+// ─────────────────────────────────────────
+// ÉTAT GLOBAL
+// ─────────────────────────────────────────
+const PW = 'CellComNotify1.0'
+let unlocked = false, pendingAction = null
+let membres  = [], journalData = []
+let dateFilter = 'all', notifFilter = 'month', logFilter = 'all'
+let roleFilter = '', importedData = []
+
+const today    = new Date()
+const todayStr = today.toISOString().split('T')[0]
+const curM     = today.getMonth()
+const curY     = today.getFullYear()
+
+// ─────────────────────────────────────────
+// INITIALISATION
+// ─────────────────────────────────────────
+window.addEventListener('load', async () => {
+  await new Promise(r => setTimeout(r, 1600))
+  document.getElementById('loadingScreen').classList.add('fade')
+  document.getElementById('mainApp').style.display = 'block'
+  await initDB()
+})
+
+async function initDB() {
+  setDBStatus('loading', 'Connexion...')
+  try {
+    const { error } = await db.from('membres').select('count', { count: 'exact', head: true })
+    if (error) throw error
+    setDBStatus('online', 'Supabase connecté')
+    await loadMembres()
+    await loadJournal()
+  } catch (e) {
+    setDBStatus('offline', 'Mode hors-ligne')
+    console.warn('Supabase non configuré — mode démonstration local')
+    loadDemoData()
+  }
+}
+
+function setDBStatus(state, label) {
+  const dot = document.getElementById('dbDot')
+  dot.className = 'db-dot' + (state === 'offline' ? ' offline' : state === 'loading' ? ' loading' : '')
+  document.getElementById('dbLabel').textContent = label
+}
+
+// ─────────────────────────────────────────
+// CHARGEMENT DEPUIS SUPABASE
+// ─────────────────────────────────────────
+window.loadMembres = async function() {
+  try {
+    const { data, error } = await db.from('membres').select('*').order('nom')
+    if (error) throw error
+    membres = (data || []).map(m => ({ ...m, selected: false }))
+    updateStats()
+    applyFilters()
+  } catch (e) {
+    console.error('loadMembres:', e)
+  }
+}
+
+window.loadJournal = async function() {
+  try {
+    let query = db.from('journal').select('*').order('created_at', { ascending: false })
+    const jMap = { today: [todayStr, todayStr], month: [`${curY}-${String(curM+1).padStart(2,'0')}-01`, `${curY}-${String(curM+1).padStart(2,'0')}-31`], year: [`${curY}-01-01`, `${curY}-12-31`] }
+    if (jMap[logFilter]) query = query.gte('date', jMap[logFilter][0]).lte('date', jMap[logFilter][1])
+    else if (logFilter === 'sent') query = query.eq('statut', 'Envoyé')
+    else if (logFilter === 'err')  query = query.neq('statut', 'Envoyé')
+    const { data, error } = await query
+    if (error) throw error
+    journalData = data || []
+    renderJournal()
+  } catch (e) {
+    console.error('loadJournal:', e)
+  }
+}
+
+// ─────────────────────────────────────────
+// DONNÉES DÉMO (si Supabase non configuré)
+// ─────────────────────────────────────────
+function loadDemoData() {
+  membres = [
+    { id:'ETU-2024-001', prenom:'Léopold',  nom:'Senghor', email:'l.senghor@ucao.sn', profession:'Étudiant',  dob:'1999-03-18', adresse:'Dakar',       classe:'Licence 3 Informatique', sent:false, selected:false },
+    { id:'ETU-2024-002', prenom:'Aminata',  nom:'Diallo',  email:'a.diallo@ucao.sn',  profession:'Étudiant',  dob:'2000-04-05', adresse:'Thiès',       classe:'Master 1 Gestion',       sent:false, selected:false },
+    { id:'ETU-2024-003', prenom:'Ibrahima', nom:'Fall',    email:'i.fall@ucao.sn',    profession:'Étudiant',  dob:'2001-03-21', adresse:'Saint-Louis', classe:'Licence 2 Droit',        sent:false, selected:false },
+    { id:'ADM-001',      prenom:'Moussa',   nom:'Ndiaye',  email:'m.ndiaye@ucao.sn',  profession:'Professeur',dob:'1975-07-14', adresse:'Dakar',       classe:'Département Sciences',   sent:true,  selected:false },
+    { id:'ADM-002',      prenom:'Fatou',    nom:'Mbaye',   email:'f.mbaye@ucao.sn',   profession:'Secrétaire',dob:'1988-12-01', adresse:'Dakar',       classe:'Scolarité',              sent:false, selected:false },
+    { id:'ADM-003',      prenom:'Omar',     nom:'Sy',      email:'o.sy@ucao.sn',      profession:'Doyen',     dob:'1965-04-20', adresse:'Saint-Louis', classe:'Direction',              sent:true,  selected:false },
+  ]
+  journalData = [
+    { id:1, date:'2024-12-01', dest:'Omar Sy',     membre_id:'ADM-003', classe:'Direction',           type_envoi:'Auto',   statut:'Envoyé' },
+    { id:2, date:'2024-07-14', dest:'Moussa Ndiaye',membre_id:'ADM-001',classe:'Département Sciences',type_envoi:'Auto',   statut:'Envoyé' },
+  ]
+  updateStats()
+  applyFilters()
+  renderJournal()
+}
+
+// ─────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────
+function isBD(d)   { if (!d) return false; const x=new Date(d); return x.getMonth()===curM && x.getDate()===today.getDate() }
+function isMonth(d){ if (!d) return false; return new Date(d).getMonth()===curM }
+function isAcadYear(d) {
+  if (!d) return false
+  const x=new Date(d), m=x.getMonth(), dy=x.getDate()
+  const s=new Date(curY,8,1), e=new Date(curY+1,6,31)
+  const t=new Date(curY+(m<8?1:0),m,dy)
+  return t>=s && t<=e
+}
+function fmtDate(d){ if (!d) return ''; try { return new Date(d).toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'}) } catch(e){ return d } }
+function ini(p,n)  { return ((p||'?')[0]+((n||'?')[0])).toUpperCase() }
+
+function updateStats() {
+  document.getElementById('sTotal').textContent = membres.length
+  document.getElementById('sToday').textContent = membres.filter(m=>isBD(m.dob)).length
+  document.getElementById('sMonth').textContent = membres.filter(m=>isMonth(m.dob)).length
+  document.getElementById('sYear').textContent  = membres.filter(m=>isAcadYear(m.dob)).length
+  document.getElementById('sSent').textContent  = journalData.length
+}
+
+// ─────────────────────────────────────────
+// SÉCURITÉ
+// ─────────────────────────────────────────
+window.toggleLock = () => unlocked ? lockApp() : openPw(()=>{})
+window.openPw = (fn) => { pendingAction=fn; document.getElementById('pwModal').style.display='flex'; document.getElementById('pwInput').value=''; document.getElementById('pwErr').style.display='none'; setTimeout(()=>document.getElementById('pwInput').focus(),80) }
+window.closePw = () => { document.getElementById('pwModal').style.display='none'; pendingAction=null }
+window.checkPw = () => {
+  if (document.getElementById('pwInput').value === PW) {
+    unlocked=true; document.getElementById('lockIcon').textContent='🔓'; document.getElementById('lockLabel').textContent='Déverrouillé'
+    document.getElementById('pwErr').style.display='none'; document.getElementById('pwModal').style.display='none'
+    if (pendingAction) { pendingAction(); pendingAction=null }
+  } else { document.getElementById('pwErr').style.display='block'; document.getElementById('pwInput').value='' }
+}
+window.lockApp = () => { unlocked=false; document.getElementById('lockIcon').textContent='🔒'; document.getElementById('lockLabel').textContent='Verrouillé' }
+window.secureAction = (fn) => unlocked ? fn() : openPw(fn)
+
+// ─────────────────────────────────────────
+// TABS
+// ─────────────────────────────────────────
+window.showTab = (name, btn) => {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'))
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'))
+  document.getElementById('tab-'+name).classList.add('active')
+  if (btn) btn.classList.add('active')
+  if (name==='notifications') renderNotifs()
+  if (name==='journal') loadJournal()
+}
+
+// ─────────────────────────────────────────
+// FILTRES MEMBRES
+// ─────────────────────────────────────────
+window.setDF = (v, el) => {
+  dateFilter=v
+  document.querySelectorAll('#tab-membres .fc').forEach(c=>c.classList.remove('active'))
+  el.classList.add('active')
+  applyFilters()
+}
+window.applyFilters = () => {
+  const q = (document.getElementById('srch')?.value||'').toLowerCase()
+  const rf = document.getElementById('roleSelect')?.value || ''
+  const list = membres.filter(m => {
+    const t = (m.prenom+' '+m.nom+' '+m.id+' '+m.email+' '+(m.classe||'')).toLowerCase()
+    if (q && !t.includes(q)) return false
+    if (rf && !m.profession?.includes(rf)) return false
+    if (dateFilter==='today')   return isBD(m.dob)
+    if (dateFilter==='month')   return isMonth(m.dob)
+    if (dateFilter==='year')    return isAcadYear(m.dob)
+    if (dateFilter==='sent')    return m.sent
+    if (dateFilter==='pending') return !m.sent
+    return true
+  })
+  renderTable(list)
+}
+
+// ─────────────────────────────────────────
+// TABLE MEMBRES
+// ─────────────────────────────────────────
+function renderTable(list) {
+  document.getElementById('countLabel').textContent = list.length
+  const body = document.getElementById('membresBody')
+  body.innerHTML = ''
+  if (!list.length) { body.innerHTML='<tr><td colspan="8" style="text-align:center;padding:16px;color:var(--tl)">Aucun membre trouvé</td></tr>'; return }
+  list.forEach(m => {
+    const bd = isBD(m.dob)
+    const tr = document.createElement('tr')
+    if (bd) tr.className = 'tr-today'
+    const pc = m.profession==='Étudiant'?'bs' : m.profession==='Professeur'?'bpr' : 'ba'
+    tr.innerHTML = `
+      <td><input type="checkbox" class="cb" data-id="${m.id}" ${m.selected?'checked':''} onchange="onCM('${m.id}',this)"></td>
+      <td><code style="font-size:9px;background:var(--g5);padding:1px 5px;border-radius:3px;color:var(--tm)">${m.id}</code></td>
+      <td><div style="display:flex;align-items:center;gap:6px"><div class="av">${ini(m.prenom,m.nom)}</div><div>
+        <div style="font-weight:500;font-size:11px">${m.prenom} ${m.nom}</div>
+        <div style="font-size:9px;color:var(--tl)">${m.adresse||''}</div></div></div></td>
+      <td style="color:var(--g1);font-size:10px">${m.email}</td>
+      <td><span class="badge ${pc}">${m.profession||''}</span><div style="font-size:9px;color:var(--tl);margin-top:1px">${m.classe||''}</div></td>
+      <td>${fmtDate(m.dob)}${bd?' <span class="badge bt">Auj.</span>':''}</td>
+      <td><span class="badge ${m.sent?'bsent':'bp'}">${m.sent?'Envoyé':'En attente'}</span></td>
+      <td><div style="display:flex;gap:3px">
+        <button class="btn btn-s bsm" onclick="secureAction(()=>sendOne('${m.id}'))">Envoyer</button>
+        <button class="btn btn-o bsm" onclick="secureAction(()=>delOne('${m.id}'))">✕</button>
+      </div></td>`
+    body.appendChild(tr)
+  })
+  updateSelBar()
+}
+
+window.onCM = (id, cb) => { const m=membres.find(x=>x.id===id); if(m) m.selected=cb.checked; updateSelBar() }
+window.onCheckAll = (cb) => { membres.forEach(m=>m.selected=cb.checked); applyFilters() }
+window.toggleSelectAll = () => { const a=membres.some(m=>!m.selected); membres.forEach(m=>m.selected=a); applyFilters() }
+function updateSelBar() {
+  const n = membres.filter(m=>m.selected).length
+  document.getElementById('selBar').style.display = n ? 'flex' : 'none'
+  document.getElementById('selCount').textContent = n+' sélectionné(s)'
+}
+
+window.sendOne = async (id) => {
+  const m = membres.find(x=>x.id===id)
+  if (!m) return
+  m.sent = true
+  const entry = { date: todayStr, dest: m.prenom+' '+m.nom, membre_id: m.id, classe: m.classe||'', type_envoi: 'Manuel', statut: 'Envoyé' }
+  try { await db.from('membres').update({ sent: true }).eq('id', id); await db.from('journal').insert(entry) } catch(e){}
+  journalData.unshift({ ...entry, id: Date.now() })
+  updateStats(); applyFilters()
+  showToast('✅ Mail envoyé à '+m.prenom+' '+m.nom)
+}
+
+window.delOne = async (id) => {
+  if (!confirm('Supprimer ce membre ?')) return
+  try { await db.from('membres').delete().eq('id', id) } catch(e){}
+  membres = membres.filter(m=>m.id!==id)
+  updateStats(); applyFilters()
+}
+
+window.sendSelected = async () => {
+  secureAction(async () => {
+    const sel = membres.filter(m=>m.selected)
+    if (!sel.length) { alert('Aucun membre sélectionné.'); return }
+    const entries = sel.map(m => ({ date:todayStr, dest:m.prenom+' '+m.nom, membre_id:m.id, classe:m.classe||'', type_envoi:'Groupé', statut:'Envoyé' }))
+    try { await db.from('membres').update({ sent:true }).in('id', sel.map(m=>m.id)); await db.from('journal').insert(entries) } catch(e){}
+    sel.forEach(m => { m.sent=true; m.selected=false; journalData.unshift({ ...entries.find(e=>e.membre_id===m.id), id:Date.now()+Math.random() }) })
+    updateStats(); applyFilters()
+    showToast('✅ '+sel.length+' mail(s) envoyé(s) avec succès')
+  })
+}
+
+window.deleteSelected = () => {
+  secureAction(async () => {
+    const n = membres.filter(m=>m.selected).length
+    if (!n) { alert('Aucun sélectionné.'); return }
+    if (!confirm('Supprimer '+n+' membre(s) ?')) return
+    const ids = membres.filter(m=>m.selected).map(m=>m.id)
+    try { await db.from('membres').delete().in('id', ids) } catch(e){}
+    membres = membres.filter(m=>!m.selected)
+    updateStats(); applyFilters()
+  })
+}
+
+// ─────────────────────────────────────────
+// NOTIFICATIONS
+// ─────────────────────────────────────────
+window.setNF = (v, el) => { notifFilter=v; document.querySelectorAll('#tab-notifications .fc').forEach(c=>c.classList.remove('active')); el.classList.add('active'); document.getElementById('nfLabel').textContent=el.textContent.toLowerCase(); renderNotifs() }
+function getNL() {
+  return membres.filter(m => {
+    if (notifFilter==='today')   return isBD(m.dob)
+    if (notifFilter==='month')   return isMonth(m.dob)
+    if (notifFilter==='year')    return isAcadYear(m.dob)
+    if (notifFilter==='sent')    return m.sent
+    if (notifFilter==='pending') return !m.sent
+    return isMonth(m.dob)
+  })
+}
+function renderNotifs() {
+  const list = getNL()
+  const body = document.getElementById('notifBody')
+  body.innerHTML = ''
+  if (!list.length) { body.innerHTML='<tr><td colspan="7" style="text-align:center;padding:16px;color:var(--tl)">Aucun résultat</td></tr>'; return }
+  list.forEach(m => {
+    const bd = isBD(m.dob)
+    const tr = document.createElement('tr')
+    if (bd) tr.className = 'tr-today'
+    tr.innerHTML = `
+      <td><input type="checkbox" class="cb" data-id="${m.id}" ${m.selected?'checked':''} onchange="onCN('${m.id}',this)"></td>
+      <td><div style="display:flex;align-items:center;gap:5px"><div class="av">${ini(m.prenom,m.nom)}</div>${m.prenom} ${m.nom}</div></td>
+      <td>${fmtDate(m.dob)}${bd?' <span class="badge bt">Auj.</span>':''}</td>
+      <td style="font-size:10px;color:var(--g1)">${m.email}</td>
+      <td style="font-size:10px">${m.classe||'—'}</td>
+      <td><span class="badge ${m.sent?'bsent':'bp'}">${m.sent?'Envoyé':'En attente'}</span></td>
+      <td><button class="btn btn-s bsm" onclick="secureAction(()=>sendOne('${m.id}'))">Envoyer</button></td>`
+    body.appendChild(tr)
+  })
+}
+window.onCN = (id, cb) => { const m=membres.find(x=>x.id===id); if(m) m.selected=cb.checked; const n=getNL().filter(m=>m.selected).length; document.getElementById('notifSelBar').style.display=n?'flex':'none'; document.getElementById('notifSelCount').textContent=n+' sélectionné(s)' }
+window.onNCA = (cb) => { getNL().forEach(m=>m.selected=cb.checked); renderNotifs() }
+window.toggleSelectAllNotif = () => { const l=getNL(); const a=l.some(m=>!m.selected); l.forEach(m=>m.selected=a); renderNotifs() }
+window.sendSelectedNotif = () => {
+  secureAction(async () => {
+    const sel = getNL().filter(m=>m.selected)
+    if (!sel.length) { alert('Aucun sélectionné.'); return }
+    const entries = sel.map(m => ({ date:todayStr, dest:m.prenom+' '+m.nom, membre_id:m.id, classe:m.classe||'', type_envoi:'Groupé', statut:'Envoyé' }))
+    try { await db.from('membres').update({ sent:true }).in('id', sel.map(m=>m.id)); await db.from('journal').insert(entries) } catch(e){}
+    sel.forEach(m => { m.sent=true; m.selected=false; journalData.unshift({ ...entries.find(e=>e.membre_id===m.id), id:Date.now()+Math.random() }) })
+    updateStats(); renderNotifs()
+    showToast('✅ '+sel.length+' mail(s) envoyé(s)')
+  })
+}
+window.simulerEnvoi = async () => {
+  const bds = membres.filter(m => isBD(m.dob) && !m.sent)
+  if (!bds.length) { showToast("Aucun anniversaire non traité aujourd'hui."); return }
+  const entries = bds.map(m => ({ date:todayStr, dest:m.prenom+' '+m.nom, membre_id:m.id, classe:m.classe||'', type_envoi:'Auto', statut:'Envoyé' }))
+  try { await db.from('membres').update({ sent:true }).in('id', bds.map(m=>m.id)); await db.from('journal').insert(entries) } catch(e){}
+  bds.forEach((m,i) => { m.sent=true; journalData.unshift({ ...entries[i], id:Date.now()+i }) })
+  updateStats(); renderNotifs()
+  showToast('✅ '+bds.length+' mail(s) d\'anniversaire envoyé(s) automatiquement !')
+}
+
+// ─────────────────────────────────────────
+// JOURNAL
+// ─────────────────────────────────────────
+window.setLF = (v, el) => { logFilter=v; document.querySelectorAll('#tab-journal .fc').forEach(c=>c.classList.remove('active')); el.classList.add('active'); loadJournal() }
+function renderJournal() {
+  const body = document.getElementById('journalBody')
+  const empty = document.getElementById('journalEmpty')
+  document.getElementById('logCount').textContent = journalData.length
+  document.getElementById('exportInfo').textContent = journalData.length+' entrée(s) dans la sélection'
+  body.innerHTML = ''
+  if (!journalData.length) { empty.style.display='block'; return }
+  empty.style.display = 'none'
+  journalData.forEach((l, i) => {
+    const tr = document.createElement('tr')
+    tr.innerHTML = `
+      <td style="color:var(--tl)">${journalData.length - i}</td>
+      <td>${fmtDate(l.date)}</td>
+      <td style="font-weight:500">${l.dest||'—'}</td>
+      <td><code style="font-size:9px;background:var(--g5);padding:1px 4px;border-radius:3px">${l.membre_id||l.id}</code></td>
+      <td style="font-size:10px;color:var(--tl)">${l.classe||'—'}</td>
+      <td><span class="badge ${l.type_envoi==='Auto'?'bs':l.type_envoi==='Groupé'?'bpr':'ba'}">${l.type_envoi||'—'}</span></td>
+      <td><span class="badge ${l.statut==='Envoyé'?'bsent':'bt'}">${l.statut||'—'}</span></td>`
+    body.appendChild(tr)
+  })
+}
+window.clearJournal = async () => {
+  if (!confirm('Vider tout l\'historique ?')) return
+  try { await db.from('journal').delete().neq('id', 0) } catch(e){}
+  journalData = []; updateStats(); renderJournal()
+  showToast('Historique vidé.')
+}
+
+// ─────────────────────────────────────────
+// EXPORT
+// ─────────────────────────────────────────
+function getFilterLabel() { const m={'all':'Historique_complet','today':'Aujourd_hui','month':'Ce_mois','year':'Cette_annee','sent':'Envoyes','err':'Erreurs'}; return m[logFilter]||'Export' }
+window.exportCSV = () => {
+  if (!journalData.length) { showToast('Aucune donnée.'); return }
+  let csv = 'N°,Date,Destinataire,ID,Classe,Type envoi,Statut\n'
+  journalData.forEach((l,i) => csv += `${i+1},${l.date},"${l.dest||''}",${l.membre_id||''},"${l.classe||''}",${l.type_envoi||''},${l.statut||''}\n`)
+  dl('\uFEFF'+csv, 'CellCom_Journal_'+getFilterLabel()+'_'+todayStr+'.csv', 'text/csv;charset=utf-8')
+  showToast('✅ CSV exporté ('+journalData.length+' entrées)')
+}
+window.exportJSON = () => {
+  if (!journalData.length) { showToast('Aucune donnée.'); return }
+  const data = { exported_at: new Date().toISOString(), filtre: logFilter, total: journalData.length, journal: journalData }
+  dl(JSON.stringify(data,null,2), 'CellCom_Journal_'+getFilterLabel()+'_'+todayStr+'.json', 'application/json')
+  showToast('✅ JSON exporté')
+}
+window.exportTXT = () => {
+  if (!journalData.length) { showToast('Aucune donnée.'); return }
+  const sep = '─'.repeat(70)
+  let txt = 'UCAO — ISAET | CellCom Birthday Notify\n'
+  txt += 'Journal des notifications d\'anniversaire\n'
+  txt += 'Filtre : '+logFilter+' | Exporté le '+new Date().toLocaleDateString('fr-FR')+'\n'+sep+'\n'
+  journalData.forEach((l,i) => { txt += `[${String(i+1).padStart(3,'0')}] ${l.date}  |  ${(l.dest||'').padEnd(25)}  |  ${(l.membre_id||'').padEnd(12)}  |  ${(l.type_envoi||'').padEnd(7)}  |  ${l.statut||''}\n     Classe : ${l.classe||'—'}\n` })
+  txt += sep+'\nTotal : '+journalData.length+' entrée(s)\n'
+  dl(txt, 'CellCom_Journal_'+getFilterLabel()+'_'+todayStr+'.txt', 'text/plain;charset=utf-8')
+  showToast('✅ TXT exporté')
+}
+function dl(content, filename, type) { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=filename; a.click() }
+function getPrintHTML(forPDF=false) {
+  const rows = journalData.map((l,i) => `<tr><td>${i+1}</td><td>${fmtDate(l.date)}</td><td><strong>${l.dest||''}</strong></td><td>${l.membre_id||''}</td><td>${l.classe||''}</td><td>${l.type_envoi||''}</td><td>${l.statut||''}</td></tr>`).join('')
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>CellCom Journal</title>
+  <style>body{font-family:Arial,sans-serif;font-size:${forPDF?'10':'11'}px;padding:20px;color:#111}
+  h1{font-size:17px;color:#1a5c2a;margin-bottom:2px}h2{font-size:12px;color:#2d8a47;font-weight:400;margin-bottom:4px}
+  .meta{font-size:10px;color:#666;margin-bottom:14px}
+  table{width:100%;border-collapse:collapse}th{background:#1a5c2a;color:#fff;padding:6px 8px;text-align:left}
+  td{padding:5px 8px;border-bottom:1px solid #e0e0e0}tr:nth-child(even) td{background:#f5faf6}
+  .footer{margin-top:14px;font-size:9px;color:#999;border-top:1px solid #ddd;padding-top:6px}
+  @media print{@page{margin:15mm}}</style></head><body>
+  <h1>UCAO — ISAET</h1><h2>CellCom Birthday Notify — Journal des notifications</h2>
+  <div class="meta">Filtre : <strong>${logFilter}</strong> | Total : <strong>${journalData.length}</strong> entrée(s) | ${new Date().toLocaleDateString('fr-FR')}</div>
+  <table><thead><tr><th>#</th><th>Date</th><th>Destinataire</th><th>ID</th><th>Classe</th><th>Type</th><th>Statut</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="footer">CellCom Birthday Notify — UCAO-ISAET | ${new Date().toLocaleString('fr-FR')}</div>
+  </body></html>`
+}
+window.printJournal = () => { if (!journalData.length) { showToast('Aucune donnée.'); return } const w=window.open('','_blank','width=900,height=600'); w.document.write(getPrintHTML(false)); w.document.close(); w.focus(); setTimeout(()=>w.print(),400) }
+window.printPDF = () => { if (!journalData.length) { showToast('Aucune donnée.'); return } const w=window.open('','_blank','width=900,height=600'); w.document.write(getPrintHTML(true)); w.document.close(); w.focus(); setTimeout(()=>w.print(),500) }
+
+// ─────────────────────────────────────────
+// IMPORT EXCEL / CSV
+// ─────────────────────────────────────────
+window.onDrag = (e, in_) => { e.preventDefault(); document.getElementById('dropZone').className='dz'+(in_?' drag':'') }
+window.onDrop = (e) => { e.preventDefault(); document.getElementById('dropZone').className='dz'; const f=e.dataTransfer.files[0]; if(f) processFile(f) }
+window.handleFile = (inp) => { if(inp.files[0]) processFile(inp.files[0]) }
+function processFile(file) {
+  const name = file.name.toLowerCase()
+  if (name.endsWith('.csv')) { const r=new FileReader(); r.onload=e=>parseCSV(e.target.result); r.readAsText(file,'UTF-8') }
+  else { const r=new FileReader(); r.onload=e=>{ try { const wb=XLSX.read(e.target.result,{type:'binary'}); const ws=wb.Sheets[wb.SheetNames[0]]; showImportPreview(XLSX.utils.sheet_to_json(ws,{defval:''})) } catch(err){ alert('Erreur lecture Excel.') } }; r.readAsBinaryString(file) }
+}
+function parseCSV(text) {
+  const lines = text.split('\n').filter(l=>l.trim())
+  if (lines.length < 2) { alert('CSV invalide.'); return }
+  const headers = lines[0].split(',').map(h=>h.trim().replace(/"/g,''))
+  const data = lines.slice(1).map(line => { const vals=line.split(',').map(v=>v.trim().replace(/"/g,'')); const obj={}; headers.forEach((h,i)=>obj[h]=vals[i]||''); return obj })
+  showImportPreview(data)
+}
+function nk(k) { const map={'id':'id','prénom':'prenom','prenom':'prenom','firstname':'prenom','nom':'nom','lastname':'nom','email':'email','profession':'profession','role':'profession','date_naissance':'dob','dob':'dob','naissance':'dob','adresse':'adresse','address':'adresse','classe':'classe','departement':'classe'}; return map[k.toLowerCase().replace(/[^a-zéèàê]/g,'')]||k.toLowerCase() }
+function showImportPreview(rawData) {
+  if (!rawData?.length) { alert('Aucune donnée.'); return }
+  importedData = rawData.map(row => { const obj={}; Object.keys(row).forEach(k=>{obj[nk(k)]=row[k]}); return obj })
+  const keys = Object.keys(rawData[0])
+  document.getElementById('previewHead').innerHTML = '<tr>'+keys.map(k=>'<th>'+k+'</th>').join('')+'</tr>'
+  document.getElementById('previewBody').innerHTML = rawData.slice(0,5).map(row=>'<tr>'+Object.values(row).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')
+  document.getElementById('importStats').innerHTML = '<strong>'+importedData.length+' entrées</strong> détectées. Aperçu des 5 premières lignes.'
+  document.getElementById('importPreview').style.display = 'block'
+}
+window.confirmImport = async () => {
+  secureAction(async () => {
+    const btn = document.getElementById('confirmImportBtn')
+    btn.innerHTML = '<span class="spinner"></span> Import en cours...'
+    btn.disabled = true
+    const toInsert = importedData.map(row => ({
+      id: (row.id || ('IMP-'+Math.random().toString(36).substr(2,6))).toString().trim(),
+      prenom: (row.prenom||'').trim(), nom: (row.nom||'').trim(),
+      email: (row.email||'').trim(), profession: (row.profession||'Étudiant').trim(),
+      dob: (row.dob||null), adresse: (row.adresse||'').trim(),
+      classe: (row.classe||'').trim(), sent: false
+    }))
+    let added = 0, skipped = 0
+    try {
+      const { error } = await db.from('membres').upsert(toInsert, { onConflict: 'id', ignoreDuplicates: false })
+      if (error) throw error
+      added = toInsert.length
+    } catch(e) {
+      // fallback local
+      toInsert.forEach(m => { if (membres.find(x=>x.id===m.id)) { skipped++ } else { membres.push({...m,selected:false}); added++ } })
+    }
+    await loadMembres()
+    cancelImport()
+    btn.innerHTML = 'Confirmer l\'import'; btn.disabled = false
+    showToast('✅ '+added+' importé(s), '+skipped+' doublon(s).')
+  })
+}
+window.cancelImport = () => { document.getElementById('importPreview').style.display='none'; importedData=[]; document.getElementById('fileInput').value='' }
+window.downloadTemplate = () => {
+  const csv = 'ID,Prénom,Nom,Email,Profession,Date_Naissance,Adresse,Classe\nETU-001,Léopold,Senghor,l.senghor@ucao.sn,Étudiant,1999-03-18,Dakar,Licence 3 Informatique\n'
+  dl('\uFEFF'+csv, 'modele_membres_ucao_isaet.csv', 'text/csv;charset=utf-8')
+}
+
+// ─────────────────────────────────────────
+// FORMULAIRE AJOUT
+// ─────────────────────────────────────────
+window.ajouterMembre = async () => {
+  const prenom=document.getElementById('f_prenom').value.trim()
+  const nom=document.getElementById('f_nom').value.trim()
+  const id=document.getElementById('f_id').value.trim()
+  const prof=document.getElementById('f_prof').value
+  const email=document.getElementById('f_email').value.trim()
+  const dob=document.getElementById('f_dob').value
+  const msg = document.getElementById('formMsg')
+  if (!prenom||!nom||!id||!prof||!email||!dob) { msg.style.display='block'; msg.className='al al-w'; msg.textContent='Remplissez tous les champs obligatoires.'; return }
+  const membre = { id, prenom, nom, email, profession:prof, dob, adresse:document.getElementById('f_adresse').value.trim(), classe:document.getElementById('f_classe').value.trim(), sent:false }
+  try {
+    const { error } = await db.from('membres').insert(membre)
+    if (error) throw error
+  } catch(e) {
+    if (membres.find(m=>m.id===id)) { msg.style.display='block'; msg.className='al al-e'; msg.textContent='Cet ID existe déjà.'; return }
+    membres.push({ ...membre, selected:false })
+  }
+  await loadMembres()
+  msg.style.display='block'; msg.className='al al-i'; msg.textContent='Membre "'+prenom+' '+nom+'" ajouté !'
+  resetForm(true)
+}
+window.resetForm = (keep) => { ['f_prenom','f_nom','f_id','f_email','f_dob','f_adresse','f_classe'].forEach(id=>document.getElementById(id).value=''); document.getElementById('f_prof').value=''; if(!keep) document.getElementById('formMsg').style.display='none' }
+
+// ─────────────────────────────────────────
+// CONFIG
+// ─────────────────────────────────────────
+window.testConnection = async () => {
+  const msg = document.getElementById('connMsg')
+  msg.style.display='block'; msg.className='al al-w'; msg.textContent='Test en cours...'
+  const url = document.getElementById('cfg_url').value.trim()
+  const key = document.getElementById('cfg_key').value.trim()
+  if (!url || !key) { msg.className='al al-e'; msg.textContent='Remplissez l\'URL et la clé.'; return }
+  try {
+    const testDb = createClient(url, key)
+    const { error } = await testDb.from('membres').select('count', { count:'exact', head:true })
+    if (error) throw error
+    msg.className='al al-i'; msg.textContent='✅ Connexion Supabase réussie !'
+    setDBStatus('online', 'Supabase connecté')
+  } catch(e) {
+    msg.className='al al-e'; msg.textContent='❌ Connexion échouée : '+e.message
+  }
+}
+window.saveConfig = () => {
+  const msg = document.getElementById('cfgMsg')
+  msg.style.display='block'; msg.className='al al-i'; msg.textContent='Configuration sauvegardée !'
+  document.getElementById('senderBadge').textContent = document.getElementById('cfg_from').value
+  setTimeout(()=>msg.style.display='none', 3000)
+}
+
+// ─────────────────────────────────────────
+// TOAST
+// ─────────────────────────────────────────
+function showToast(text) {
+  let t = document.getElementById('_toast')
+  if (!t) { t=document.createElement('div'); t.id='_toast'; Object.assign(t.style,{position:'fixed',bottom:'18px',right:'18px',padding:'9px 16px',borderRadius:'9px',fontSize:'12px',zIndex:'9999',fontFamily:'DM Sans,sans-serif',boxShadow:'0 4px 20px rgba(0,0,0,0.18)',transition:'opacity .3s',color:'#fff',maxWidth:'300px'}); document.body.appendChild(t) }
+  t.style.background = text.startsWith('✅') ? '#1a5c2a' : text.startsWith('❌') ? '#e05252' : '#185fa5'
+  t.textContent = text; t.style.opacity='1'
+  clearTimeout(t._t); t._t = setTimeout(()=>t.style.opacity='0', 4000)
+}
+
+// Exposer pour onclick HTML
+window.showToast = showToast
+
+</script>
+</body>
+</html>

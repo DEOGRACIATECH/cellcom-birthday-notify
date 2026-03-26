@@ -1,0 +1,28 @@
+# ============================================================
+# .gitignore — CellCom Birthday Notify
+# Ces fichiers ne seront PAS envoyés sur GitHub
+# ============================================================
+
+# Variables d'environnement (clés secrètes)
+.env
+.env.local
+.env.production
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Éditeurs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Node (si vous utilisez npm plus tard)
+node_modules/
+npm-debug.log*
+
+# Build Vercel
+.vercel/
+.output/
